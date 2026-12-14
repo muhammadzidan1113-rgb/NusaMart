@@ -1,0 +1,6 @@
+{
+  "name": "NusaMart",
+  "description": "Ekosistem jual beli hijau dengan pengantaran kurir terpantau Google Maps, rating transparan, dan laporan keuangan toko.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NusaMart : Aplikasi Marketplace Jual Beli Cerdas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif']
+          },
+          colors: {
+            aqua: {
+              DEFAULT: '#00C896',
+              deep: '#009874',
+              soft: '#D6FAF0',
+              border: '#8FE7CE'
+            },
+            forest: {
+              950: '#062012',
+              900: '#0D3B22',
+              800: '#14532D',
+              700: '#166534'
+            },
+            botanical: {
+              50: '#F2F9F4',
+              100: '#E1F2E6',
+              200: '#C3E4CD'
+            },
+            cream: {
+              50: '#FAFBF7'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .scenery-backdrop {
+      background-image: url('/bg.jpg'), url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1600&q=85');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+    .nav-dot-pill {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .menu-anim {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .menu-anim:active {
+      transform: scale(0.97);
+    }
+    .leaflet-container {
+      border-radius: 1rem;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="bg-cream-50 dark:bg-forest-950 text-forest-950 dark:text-emerald-50 min-h-screen transition-colors duration-200">
+  <!-- TOAST -->
+  <div id="toast-box" class="fixed top-4 right-4 z-[99] flex flex-col gap-2 max-w-sm w-[92%] sm:w-full pointer-events-none"></div>
+
+  <!-- SCREEN 0: LANDING PAGE -->
+  <div id="screen-landing" class="min-h-screen flex flex-col justify-between">
+    <section class="relative overflow-hidden bg-forest-950 text-white">
+      <img
+        src="/bg.jpg"
+        onerror="this.src='https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1600&q=85'"
+        alt="Pemandangan Pepohonan, Pasar, dan Toko NusaMart"
+        class="absolute inset-0 w-full h-full object-cover opacity-55"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-forest-950/90 via-aqua-deep/45 to-cream-50 dark:to-forest-950"></div>
+
+      <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-8">
+        <!-- Top Navigation -->
+        <header class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-aqua-deep border border-aqua flex items-center justify-center shadow-lg font-display font-extrabold text-white text-lg">
+              NM
+            </div>
+            <div>
+              <h2 class="font-display font-extrabold text-lg leading-tight">NusaMart MarketPlace</h2>
+              <p class="text-[11px] text-aqua font-semibold">Perdagangan Hijau • Selamatkan Bumi</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold" title="Ubah Tema Gelap/Terang">
+              🌓 <span class="hidden sm:inline">Tema</span>
+            </button>
+            <button onclick="openAuthModal('login', 'BUYER')" class="px-4 py-2.5 rounded-xl bg-aqua hover:bg-emerald-400 text-forest-950 font-extrabold text-xs shadow-lg transition">
+              Masuk
+            </button>
+          </div>
+        </header>
+
+        <!-- Hero Narrative + Carousel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pb-6">
+          <div class="lg:col-span-6 space-y-4">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-950/70 border border-white/20 text-emerald-300 text-xs font-bold">
+              Belanja Lokal, Hijaukan Bumi • Versi Browser
+            </span>
+            <h1 class="font-display text-3xl sm:text-5xl font-extrabold leading-tight">
+              NusaMart : Aplikasi Marketplace Jual Beli Cerdas
+            </h1>
+            <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed">
+              Transaksi jarak dekat dari pasar bersih &amp; toko terpercaya, terhubung peta seluruh Indonesia &amp; Google Maps, kurir Bike/Car, serta pembayaran QRIS &amp; 8 Bank Nasional.
+            </p>
+            <div class="flex flex-wrap gap-2 text-xs font-bold">
+              <span class="px-3 py-1.5 rounded-xl bg-aqua-deep/70 border border-aqua/60">Pasar &amp; Mall Higienis</span>
+              <span class="px-3 py-1.5 rounded-xl bg-aqua-deep/70 border border-aqua/60">Kurir Bike/Car Rute Terdekat</span>
+              <span class="px-3 py-1.5 rounded-xl bg-aqua-deep/70 border border-aqua/60">Kurangi Emisi Karbon</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6">
+            <div class="rounded-3xl bg-forest-950/70 border border-white/20 p-3 shadow-2xl">
+              <div class="relative h-60 sm:h-72 rounded-2xl overflow-hidden">
+                <img id="hero-slide-img" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85" class="w-full h-full object-cover" alt="NusaMart Showcase" />
+                <div class="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-transparent to-transparent"></div>
+                <button onclick="stepCarousel(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-forest-950/70 text-white font-bold">‹</button>
+                <button onclick="stepCarousel(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-forest-950/70 text-white font-bold">›</button>
+                <div class="absolute top-3 right-3 flex gap-1.5 bg-forest-950/70 px-2.5 py-1.5 rounded-full" id="hero-dots"></div>
+                <div class="absolute bottom-3 left-3 right-3 bg-forest-950/80 backdrop-blur p-3 rounded-xl border border-white/15">
+                  <div id="hero-slide-badge" class="text-[11px] font-extrabold text-emerald-300"></div>
+                  <div id="hero-slide-caption" class="text-xs sm:text-sm font-bold text-white"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Partnership Cards -->
+    <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 space-y-4">
+      <div>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Pilih Peran Kemitraan Anda</h2>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-emerald-200/80 mt-1">
+          Setiap login terisolasi penuh demi privasi akun, sementara produk dan pesanan selalu tersinkron real-time.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Pembeli -->
+        <div class="bg-white dark:bg-forest-900 rounded-3xl p-6 border border-aqua-border shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-aqua-soft flex items-center justify-center text-2xl">🛍️</div>
+              <span class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-botanical-100 text-forest-800">Akun Pembeli</span>
+            </div>
+            <h3 class="font-display text-xl font-extrabold">Bermitra sebagai Pembeli</h3>
+            <p class="text-xs text-slate-600 dark:text-emerald-100/80">Belanja kebutuhan segar &amp; ramah lingkungan, atur titik alamat di peta Indonesia, bayar QRIS/8 Bank, dan beri rating.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-botanical-100 dark:border-forest-800">
+            <button onclick="openAuthModal('login', 'BUYER')" class="menu-anim py-2.5 rounded-xl bg-aqua-soft text-forest-950 font-bold text-xs border border-aqua">Masuk Pembeli</button>
+            <button onclick="openAuthModal('register', 'BUYER')" class="menu-anim py-2.5 rounded-xl bg-aqua-deep text-white font-bold text-xs">Daftar Pembeli</button>
+          </div>
+        </div>
+
+        <!-- Penjual -->
+        <div class="bg-white dark:bg-forest-900 rounded-3xl p-6 border border-aqua-border shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-aqua-soft flex items-center justify-center text-2xl">🛒</div>
+              <span class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900">Wajib Usia 18+</span>
+            </div>
+            <h3 class="font-display text-xl font-extrabold">Bermitra sebagai Penjual</h3>
+            <p class="text-xs text-slate-600 dark:text-emerald-100/80">Buka toko sendiri, pasang QRIS &amp; rekening bank, tambah produk langsung tampil ke pembeli, dan pantau laporan keuangan.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-botanical-100 dark:border-forest-800">
+            <button onclick="openAuthModal('login', 'SELLER')" class="menu-anim py-2.5 rounded-xl bg-aqua-soft text-forest-950 font-bold text-xs border border-aqua">Masuk Penjual</button>
+            <button onclick="openAuthModal('register', 'SELLER')" class="menu-anim py-2.5 rounded-xl bg-aqua-deep text-white font-bold text-xs">Buka Toko Baru</button>
+          </div>
+        </div>
+
+        <!-- Kurir -->
+        <div class="bg-white dark:bg-forest-900 rounded-3xl p-6 border border-aqua-border shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-aqua-soft flex items-center justify-center text-2xl">🛵</div>
+              <span class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-botanical-100 text-forest-800">Bike &amp; Car</span>
+            </div>
+            <h3 class="font-display text-xl font-extrabold">Bermitra sebagai Kurir</h3>
+            <p class="text-xs text-slate-600 dark:text-emerald-100/80">Ambil pengantaran dengan Kode Unik Kurir &amp; Plat Kendaraan, lihat rute peta, dan pantau pendapatan ongkir.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-botanical-100 dark:border-forest-800">
+            <button onclick="openAuthModal('login', 'COURIER')" class="menu-anim py-2.5 rounded-xl bg-aqua-soft text-forest-950 font-bold text-xs border border-aqua">Masuk Kurir</button>
+            <button onclick="openAuthModal('register', 'COURIER')" class="menu-anim py-2.5 rounded-xl bg-aqua-deep text-white font-bold text-xs">Daftar Kurir</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-botanical-200 dark:border-forest-800 py-5 px-4 text-center space-y-2">
+      <p class="text-xs text-slate-600 dark:text-emerald-200/80">© 2026 NusaMart MarketPlace Indonesia • Bersama Wujudkan Jual Beli Bersih &amp; Menyelamatkan Bumi</p>
+      <button onclick="openEditorAuth()" title="Akses Khusus Editor" class="w-9 h-9 rounded-full bg-aqua-soft border border-aqua-deep/40 text-forest-950 font-bold text-xs inline-flex items-center justify-center">
+        🛡️
+      </button>
+    </footer>
+  </div>
+
+  <!-- SCREEN 1: AUTHENTICATED WORKSPACE -->
+  <div id="screen-workspace" class="hidden min-h-screen scenery-backdrop relative flex flex-col">
+    <div class="fixed inset-0 bg-botanical-100/75 dark:bg-forest-950/88 pointer-events-none z-0"></div>
+
+    <!-- Top Workspace Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-forest-900/92 backdrop-blur-md border-b border-aqua-border">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="toggleDrawer(true)" class="p-2.5 rounded-xl bg-aqua-soft text-forest-950 font-bold" aria-label="Buka Menu Samping">☰</button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-extrabold text-sm sm:text-base truncate" id="ws-brand">NusaMart</span>
+              <span id="ws-role-badge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-aqua-soft text-aqua-deep">Pembeli</span>
+            </div>
+            <div id="ws-user-sub" class="text-[11px] text-slate-600 dark:text-emerald-200/80 truncate"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="triggerReleaseRefresh()" id="btn-sync-refresh" class="menu-anim px-3 py-2 rounded-xl bg-aqua-soft border border-aqua text-forest-950 text-xs font-bold">
+            ↻ Segarkan
+          </button>
+          <button onclick="openNotificationsModal()" class="relative p-2.5 rounded-xl bg-aqua-soft text-aqua-deep font-bold" title="Notifikasi">
+            🔔
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-extrabold px-1.5 rounded-full">0</span>
+          </button>
+          <button onclick="openLiveChatModal()" class="px-3 py-2 rounded-xl bg-aqua-deep text-white text-xs font-bold hidden sm:inline-flex">💬 Live Chat</button>
+          <button onclick="logout()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Workspace Main Body -->
+    <main id="workspace-body" class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 py-5 pb-24 space-y-4"></main>
+
+    <!-- Bottom Navigation Dot Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-forest-900/95 backdrop-blur-md border-t border-aqua-border shadow-lg">
+      <div id="bottom-dot-nav" class="max-w-3xl mx-auto px-3 py-2 flex items-center justify-around"></div>
+    </nav>
+  </div>
+
+  <!-- SIDE NAVIGATION DRAWER -->
+  <div id="drawer-overlay" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs" onclick="if(event.target===this) toggleDrawer(false)">
+    <aside class="w-80 max-w-[85vw] h-full bg-white dark:bg-forest-900 shadow-2xl flex flex-col justify-between overflow-y-auto">
+      <div>
+        <div class="bg-gradient-to-r from-forest-950 via-forest-900 to-aqua-deep text-white p-5 flex items-center gap-3">
+          <img id="drawer-avatar" src="" class="w-12 h-12 rounded-xl border-2 border-aqua object-cover bg-white" alt="Avatar" />
+          <div class="min-w-0">
+            <div id="drawer-name" class="font-display font-bold text-sm truncate"></div>
+            <div id="drawer-role" class="text-[11px] text-aqua-soft truncate"></div>
+          </div>
+        </div>
+        <div class="p-3 space-y-1">
+          <p class="px-3 py-1 text-[10px] font-extrabold text-aqua-deep dark:text-aqua tracking-wider">AKUN SAYA</p>
+          <button onclick="openAccountModal('name')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">🪪 Ubah Nama Akun / Toko</button>
+          <button onclick="openAccountModal('password')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">🔒 Ubah Password</button>
+          <button id="drawer-addr-btn" onclick="openAccountModal('address')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">📍 Alamat</button>
+          <button onclick="openAccountModal('orders')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">📦 Riwayat Pesanan</button>
+          <button onclick="openAccountModal('delete')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold">🗑️ Hapus Akun</button>
+
+          <hr class="my-2 border-botanical-200 dark:border-forest-800" />
+          <p class="px-3 py-1 text-[10px] font-extrabold text-aqua-deep dark:text-aqua tracking-wider">TRANSAKSI &amp; BANTUAN</p>
+          <button onclick="openReceiptsModal()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">🧾 Riwayat Transaksi / Struk</button>
+          <button onclick="openNotificationsModal()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">🔔 Pusat Notifikasi</button>
+          <button onclick="openLiveChatModal()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-aqua-soft/50 text-xs font-bold">💬 Live Chat Pusat</button>
+          <button onclick="openReportModal()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold">🚩 Laporkan Kendala</button>
+
+          <hr class="my-2 border-botanical-200 dark:border-forest-800" />
+          <p class="px-3 py-1 text-[10px] font-extrabold text-aqua-deep dark:text-aqua tracking-wider">SETTINGAN</p>
+          <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-aqua-soft/50 border border-aqua-border text-xs font-bold">
+            <span>🌓 Mode Tema Gelap / Terang</span>
+            <span id="drawer-theme-label" class="text-aqua-deep dark:text-aqua">Terang</span>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 border-t border-botanical-200 dark:border-forest-800">
+        <button onclick="logout()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Keluar dari Akun</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- AUTH MODAL (LOGIN / REGISTER / FORGOT + SHOW PASSWORD CHECKBOX) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-forest-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-aqua-border space-y-4 my-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="auth-title" class="font-display text-lg font-extrabold">Masuk ke NusaMart</h3>
+          <p class="text-xs text-slate-500 dark:text-emerald-200/80">NusaMart : Aplikasi Marketplace Jual Beli Cerdas</p>
+        </div>
+        <button onclick="closeModal('auth-modal')" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-forest-800">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-botanical-50 dark:bg-forest-950 p-1 rounded-xl">
+        <button id="tab-btn-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-xs font-bold bg-white text-forest-950 shadow-xs">Masuk Akun</button>
+        <button id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-xs font-bold text-slate-600">Buat Akun Baru</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" onsubmit="submitLogin(event)" class="space-y-3">
+        <div class="grid grid-cols-3 gap-1.5 bg-botanical-50 dark:bg-forest-950 p-1 rounded-xl">
+          <button type="button" onclick="setLoginRole('BUYER')" id="lr-BUYER" class="py-2 rounded-lg text-xs font-bold bg-aqua-deep text-white">🛍️ Pembeli</button>
+          <button type="button" onclick="setLoginRole('SELLER')" id="lr-SELLER" class="py-2 rounded-lg text-xs font-bold text-slate-600">🛒 Penjual</button>
+          <button type="button" onclick="setLoginRole('COURIER')" id="lr-COURIER" class="py-2 rounded-lg text-xs font-bold text-slate-600">🛵 Kurir</button>
+        </div>
+
+        <div class="bg-aqua-soft/50 dark:bg-forest-950/60 p-2.5 rounded-xl border border-aqua-border space-y-1.5">
+          <p class="text-[11px] font-bold">Isi Cepat Akun Demo (Password: 123):</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillDemo('BUYER')" class="px-2.5 py-1 rounded-lg bg-white text-forest-950 text-[11px] font-bold border border-aqua-border">Budi (Pembeli)</button>
+            <button type="button" onclick="fillDemo('SELLER')" class="px-2.5 py-1 rounded-lg bg-white text-forest-950 text-[11px] font-bold border border-aqua-border">Siti (Penjual)</button>
+            <select onchange="fillCourierDemo(this.value)" class="px-2.5 py-1 rounded-lg bg-white text-forest-950 text-[11px] font-bold border border-aqua-border">
+              <option value="">Kurir (Contoh)</option>
+              <option value="rudi">Rudi Hartono (Bike • DD 4521 MK)</option>
+              <option value="hendra">Hendra Wijaya (Car • DD 1890 XY)</option>
+            </select>
+          </div>
+        </div>
+
+        <input id="login-username" required placeholder="Username atau Email Gmail" class="w-full px-3.5 py-2.5 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        <input id="login-plate" placeholder="Nomor Plat Kendaraan Kurir (Contoh: DD 4521 MK)" class="hidden w-full px-3.5 py-2.5 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm uppercase font-mono" />
+        <input id="login-password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+
+        <label class="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+          <input type="checkbox" id="login-show-pass" onchange="togglePasswordVis('login-password', this.checked)" class="w-4 h-4 accent-aqua-deep" />
+          <span>Show password (Tampilkan password)</span>
+        </label>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-aqua-deep hover:bg-forest-700 text-white font-bold text-sm">Masuk Sekarang</button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="register-form" onsubmit="submitRegister(event)" class="hidden space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+        <div class="grid grid-cols-3 gap-1.5 bg-botanical-50 dark:bg-forest-950 p-1 rounded-xl">
+          <button type="button" onclick="setRegRole('BUYER')" id="rr-BUYER" class="py-2 rounded-lg text-xs font-bold bg-aqua-deep text-white">🛍️ Pembeli</button>
+          <button type="button" onclick="setRegRole('SELLER')" id="rr-SELLER" class="py-2 rounded-lg text-xs font-bold text-slate-600">🛒 Penjual 18+</button>
+          <button type="button" onclick="setRegRole('COURIER')" id="rr-COURIER" class="py-2 rounded-lg text-xs font-bold text-slate-600">🛵 Kurir</button>
+        </div>
+        <input id="reg-fullname" required placeholder="Nama Lengkap *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        <input id="reg-username" required placeholder="Username (tanpa spasi) *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        <input id="reg-wa" required placeholder="No. WA Aktif *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="reg-pass1" type="password" required placeholder="Password *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+          <input id="reg-pass2" type="password" required placeholder="Ulangi (2x) *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+          <input type="checkbox" id="reg-show-pass" onchange="togglePasswordVis(['reg-pass1','reg-pass2'], this.checked)" class="w-4 h-4 accent-aqua-deep" />
+          <span>Show password (Tampilkan password)</span>
+        </label>
+        <div id="reg-address-wrap">
+          <input id="reg-address" placeholder="Alamat Lengkap (Indonesia)" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        </div>
+        <div id="reg-seller-extra" class="hidden space-y-2">
+          <input id="reg-store-name" placeholder="Nama Toko *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+        </div>
+        <div id="reg-courier-extra" class="hidden space-y-2">
+          <select id="reg-vehicle" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm">
+            <option value="Bike">Armada Bike</option>
+            <option value="Car">Armada Car</option>
+          </select>
+          <input id="reg-plate" placeholder="Nomor Plat Kendaraan *" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm uppercase" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-aqua-deep text-white font-bold text-sm">Selesaikan Pendaftaran</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDITOR LOGIN MODAL -->
+  <div id="editor-auth-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-forest-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-aqua-border space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-display font-extrabold text-base">Otorisasi Editor / Manager</h3>
+        <button onclick="closeModal('editor-auth-modal')" class="p-1.5">✕</button>
+      </div>
+      <input id="ed-email" value="muhammadzidan1113@gmail.com" placeholder="Email Google Editor" class="w-full px-3 py-2.5 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+      <input id="ed-password" type="password" placeholder="Password Editor" class="w-full px-3 py-2.5 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+      <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+        <input type="checkbox" onchange="togglePasswordVis('ed-password', this.checked)" class="w-4 h-4 accent-aqua-deep" />
+        <span>Show password (Tampilkan password)</span>
+      </label>
+      <button onclick="submitEditorAuth()" class="w-full py-3 rounded-xl bg-forest-950 text-amber-400 font-bold text-sm">Verifikasi &amp; Masuk</button>
+    </div>
+  </div>
+
+  <!-- GENERIC CONTENT MODAL (Receipts / Notifications / Account / Live Chat / Report / Checkout / Add Product) -->
+  <div id="generic-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeModal('generic-modal')">
+    <div id="generic-modal-body" class="bg-white dark:bg-forest-900 rounded-3xl max-w-xl w-full p-5 shadow-2xl border border-aqua-border space-y-4 my-6 max-h-[85vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'nusamart_browser_v2';
+    const HERO_SLIDES = [
+      { img: '/bg.jpg', fallback: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85', badge: '🥬 Pasar Bersih & Segar', caption: 'Belanja Hasil Bumi & Kebutuhan Segar Langsung dari Pedagang Terpercaya' },
+      { img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=85', fallback: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=85', badge: '💳 Transaksi QRIS & 8 Bank', caption: 'Pembayaran Digital Resmi, Aman & Tercatat Otomatis di Struk' },
+      { img: 'https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=1200&q=85', fallback: 'https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=1200&q=85', badge: '🛵 Kurir Bike & Car', caption: 'Pengantaran Terdekat dengan Rute GPS Akurat Seluruh Indonesia' }
+    ];
+
+    function defaultState() {
+      return {
+        darkMode: false,
+        currentUserId: null,
+        users: [
+          { id: 'U-BUYER-1', role: 'BUYER', fullName: 'Budi Santoso', username: 'budi_santoso', password: '123', wa: '081234567890', status: 'ACTIVE', googleLinked: 'budi.santoso@gmail.com', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Budi', address: 'Jl. Sultan Hasanuddin No. 18, Makassar', lat: -5.1476, lng: 119.4327, warningCount: 0, warningMessage: '' },
+          { id: 'U-SELLER-1', role: 'SELLER', fullName: 'Siti Rahma', username: 'kopi_nusantara', password: '123', wa: '081345678901', status: 'ACTIVE', googleLinked: 'siti.rahma@gmail.com', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Siti', storeName: 'Toko Hijau Nusantara', address: 'Pasar Segar Panakkukang, Makassar', lat: -5.1515, lng: 119.4368, bankName: 'Bank BRI', bankAccount: '1234-01-009871-50-3', warningCount: 0, warningMessage: '' },
+          { id: 'U-COURIER-1', role: 'COURIER', fullName: 'Rudi Hartono', username: 'kurir_rudi', password: '123', wa: '085299110022', status: 'ACTIVE', googleLinked: 'rudi.kurir@gmail.com', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Rudi', vehicle: 'Bike', plate: 'DD 4521 MK', uniqueCode: 'NSM-BK-4521', warningCount: 0, warningMessage: '' },
+          { id: 'U-COURIER-2', role: 'COURIER', fullName: 'Hendra Wijaya', username: 'kurir_hendra', password: '123', wa: '085288776655', status: 'ACTIVE', googleLinked: 'hendra.kurir@gmail.com', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Hendra', vehicle: 'Car', plate: 'DD 1890 XY', uniqueCode: 'NSM-CR-1890', warningCount: 0, warningMessage: '' }
+        ],
+        products: [
+          { id: 'P-1', sellerId: 'U-SELLER-1', storeName: 'Toko Hijau Nusantara', name: 'Sayur Bayam Organik Segar 250g', category: 'Hasil Bumi & Pasar Segar', price: 12000, stock: 34, image: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=600&q=80' },
+          { id: 'P-2', sellerId: 'U-SELLER-1', storeName: 'Toko Hijau Nusantara', name: 'Kopi Arabika Toraja Bubuk 250g', category: 'Makanan & Minuman', price: 68000, stock: 18, image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80' },
+          { id: 'P-3', sellerId: 'U-SELLER-1', storeName: 'Toko Hijau Nusantara', name: 'Tomat Ceri Hidroponik 500g', category: 'Hasil Bumi & Pasar Segar', price: 24000, stock: 25, image: 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=600&q=80' },
+          { id: 'P-4', sellerId: 'U-SELLER-1', storeName: 'Toko Hijau Nusantara', name: 'Tas Belanja Kanvas Eco NusaMart', category: 'Produk Ramah Lingkungan', price: 35000, stock: 50, image: 'https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?auto=format&fit=crop&w=600&q=80' }
+        ],
+        orders: [
+          { id: 'ORD-2026-001', buyerId: 'U-BUYER-1', buyerName: 'Budi Santoso', sellerId: 'U-SELLER-1', storeName: 'Toko Hijau Nusantara', courierId: 'U-COURIER-1', courier: 'Bike', status: 'Dalam Pengiriman', paymentMethod: 'QRIS Resmi NusaMart', total: 90000, shippingCost: 8000, createdAt: 'Hari Ini 09:15', items: [{ name: 'Kopi Arabika Toraja Bubuk 250g', qty: 1, price: 68000 }, { name: 'Sayur Bayam Organik Segar 250g', qty: 1, price: 12000 }], address: 'Jl. Sultan Hasanuddin No. 18, Makassar' }
+        ],
+        cart: [],
+        reviews: [
+          { id: 'REV-1', productName: 'Kopi Arabika Toraja Bubuk 250g', buyerName: 'Budi Santoso', rating: 5, comment: 'Aroma wangi dan pengantaran super cepat!' }
+        ],
+        reports: [],
+        chats: [
+          { sender: 'Editor Pusat', text: 'Selamat datang di Live Chat Bantuan NusaMart Browser!' }
+        ],
+        notifications: [
+          { id: 'N-1', category: 'PRODUCT', title: 'Produk Segar Baru Tersedia', msg: 'Sayur Bayam Organik & Kopi Arabika Toraja siap dipesan.', time: '09:00', read: false },
+          { id: 'N-2', category: 'SHIPPING', title: 'Pesanan ORD-2026-001 Dikirim', msg: 'Kurir Rudi (Bike) sedang menuju alamat pengantaran.', time: '09:18', read: false }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let carouselIdx = 0;
+    let activeRoleLogin = 'BUYER';
+    let activeRoleReg = 'BUYER';
+    let activeTab = 'HOME';
+    let catalogQuery = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return defaultState();
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', !!state.darkMode);
+      const lbl = document.getElementById('drawer-theme-label');
+      if (lbl) lbl.textContent = state.darkMode ? 'Gelap' : 'Terang';
+    }
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyTheme();
+      toast(state.darkMode ? 'Mode Gelap Aktif' : 'Mode Terang Aktif', 'Tampilan tema diperbarui.');
+    }
+
+    // Pull live products synced from local Android server if hosted on device
+    async function syncFromLocalAndroidServer() {
+      try {
+        const res = await fetch('/api/catalog');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          data.products.forEach(sp => {
+            if (!state.products.some(p => p.id === sp.id)) {
+              state.products.unshift(sp);
+            }
+          });
+          saveState();
+          renderWorkspace();
+        }
+      } catch (_) {}
+    }
+
+    function renderCarousel() {
+      const s = HERO_SLIDES[carouselIdx];
+      const img = document.getElementById('hero-slide-img');
+      img.src = s.img;
+      img.onerror = () => { img.src = s.fallback; };
+      document.getElementById('hero-slide-badge').textContent = s.badge;
+      document.getElementById('hero-slide-caption').textContent = s.caption;
+      const dots = document.getElementById('hero-dots');
+      dots.innerHTML = HERO_SLIDES.map((_, i) =>
+        `<span class="h-1.5 rounded-full transition-all ${i === carouselIdx ? 'w-5 bg-aqua' : 'w-1.5 bg-white/40'}"></span>`
+      ).join('');
+    }
+    function stepCarousel(d) {
+      carouselIdx = (carouselIdx + d + HERO_SLIDES.length) % HERO_SLIDES.length;
+      renderCarousel();
+    }
+    setInterval(() => stepCarousel(1), 4500);
+
+    function currentUser() {
+      if (state.currentUserId === 'EDITOR') {
+        return { id: 'EDITOR', role: 'EDITOR', fullName: 'Muhammad Zidan (Editor Pusat)', username: 'editor_pusat', avatar: 'https://api.dicebear.com/7.x/shapes/png?seed=Editor' };
+      }
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function openAuthModal(tab, role) {
+      openModal('auth-modal');
+      switchAuthTab(tab);
+      setLoginRole(role || 'BUYER');
+      setRegRole(role || 'BUYER');
+    }
+    function openEditorAuth() {
+      openModal('editor-auth-modal');
+    }
+    function switchAuthTab(tab) {
+      document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('auth-title').textContent = tab === 'login' ? 'Masuk ke NusaMart' : 'Daftar Kemitraan';
+      document.getElementById('tab-btn-login').className = tab === 'login' ? 'py-2 rounded-lg text-xs font-bold bg-white text-forest-950 shadow-xs' : 'py-2 rounded-lg text-xs font-bold text-slate-500';
+      document.getElementById('tab-btn-register').className = tab === 'register' ? 'py-2 rounded-lg text-xs font-bold bg-white text-forest-950 shadow-xs' : 'py-2 rounded-lg text-xs font-bold text-slate-500';
+    }
+    function setLoginRole(role) {
+      activeRoleLogin = role;
+      ['BUYER','SELLER','COURIER'].forEach(r => {
+        document.getElementById('lr-'+r).className = r === role ? 'py-2 rounded-lg text-xs font-bold bg-aqua-deep text-white' : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+      });
+      document.getElementById('login-plate').classList.toggle('hidden', role !== 'COURIER');
+    }
+    function setRegRole(role) {
+      activeRoleReg = role;
+      ['BUYER','SELLER','COURIER'].forEach(r => {
+        document.getElementById('rr-'+r).className = r === role ? 'py-2 rounded-lg text-xs font-bold bg-aqua-deep text-white' : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+      });
+      document.getElementById('reg-seller-extra').classList.toggle('hidden', role !== 'SELLER');
+      document.getElementById('reg-courier-extra').classList.toggle('hidden', role !== 'COURIER');
+      document.getElementById('reg-address-wrap').classList.toggle('hidden', role === 'COURIER');
+    }
+    function togglePasswordVis(ids, show) {
+      const list = Array.isArray(ids) ? ids : [ids];
+      list.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.type = show ? 'text' : 'password';
+      });
+    }
+    function fillDemo(role) {
+      setLoginRole(role);
+      document.getElementById('login-username').value = role === 'BUYER' ? 'budi_santoso' : 'kopi_nusantara';
+      document.getElementById('login-password').value = '123';
+      document.getElementById('login-plate').value = '';
+    }
+    function fillCourierDemo(key) {
+      if (!key) return;
+      setLoginRole('COURIER');
+      document.getElementById('login-username').value = key === 'rudi' ? 'kurir_rudi' : 'kurir_hendra';
+      document.getElementById('login-password').value = '123';
+      document.getElementById('login-plate').value = key === 'rudi' ? 'DD 4521 MK' : 'DD 1890 XY';
+    }
+    function submitLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim().toLowerCase();
+      const p = document.getElementById('login-password').value;
+      const plate = document.getElementById('login-plate').value.trim().toUpperCase();
+      const found = state.users.find(x => x.username.toLowerCase() === u || (x.googleLinked || '').toLowerCase() === u);
+      if (!found || found.password !== p) return toast('Login Gagal', 'Username atau password salah.', 'error');
+      if (found.status !== 'ACTIVE') return toast('Akun Dibekukan', 'Hubungi Editor/Manager Pusat.', 'error');
+      if (found.role !== activeRoleLogin) { setLoginRole(found.role); return toast('Peran Disesuaikan', 'Silakan tekan Masuk lagi.'); }
+      if (found.role === 'COURIER' && (found.plate || '').replace(/\s+/g,'') !== plate.replace(/\s+/g,'')) {
+        return toast('Plat Salah', 'Masukkan nomor plat kendaraan terdaftar.', 'error');
+      }
+      state.currentUserId = found.id;
+      activeTab = 'HOME';
+      saveState();
+      closeModal('auth-modal');
+      toast('Selamat Datang!', `Berhasil masuk sebagai ${found.fullName}`);
+      renderApp();
+    }
+    function submitRegister(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('reg-fullname').value.trim();
+      const username = document.getElementById('reg-username').value.trim().toLowerCase();
+      const wa = document.getElementById('reg-wa').value.trim();
+      const p1 = document.getElementById('reg-pass1').value;
+      const p2 = document.getElementById('reg-pass2').value;
+      const address = document.getElementById('reg-address').value.trim();
+      if (p1.length < 4 || p1 !== p2) return toast('Password Tidak Cocok', 'Minimal 4 karakter dan harus sama.', 'error');
+      if (state.users.some(x => x.username === username)) return toast('Username Dipakai', 'Pilih username lain.', 'error');
+      const id = 'U-' + Date.now();
+      const newUser = {
+        id, role: activeRoleReg, fullName, username, password: p1, wa, status: 'ACTIVE',
+        avatar: `https://api.dicebear.com/7.x/avataaars/png?seed=${encodeURIComponent(username)}`,
+        address: address || 'Indonesia',
+        storeName: activeRoleReg === 'SELLER' ? (document.getElementById('reg-store-name').value.trim() || 'Toko ' + fullName) : undefined,
+        vehicle: activeRoleReg === 'COURIER' ? document.getElementById('reg-vehicle').value : undefined,
+        plate: activeRoleReg === 'COURIER' ? document.getElementById('reg-plate').value.trim().toUpperCase() : undefined,
+        uniqueCode: activeRoleReg === 'COURIER' ? 'NSM-' + Math.floor(1000 + Math.random()*8999) : undefined,
+        warningCount: 0, warningMessage: ''
+      };
+      state.users.push(newUser);
+      state.currentUserId = id;
+      activeTab = 'HOME';
+      saveState();
+      closeModal('auth-modal');
+      toast('Pendaftaran Berhasil!', `Selamat datang, ${fullName}`);
+      renderApp();
+    }
+    function submitEditorAuth() {
+      const em = document.getElementById('ed-email').value.trim().toLowerCase();
+      const pw = document.getElementById('ed-password').value;
+      if (em === 'muhammadzidan1113@gmail.com' && pw === 'Muhzidan21210270') {
+        state.currentUserId = 'EDITOR';
+        activeTab = 'HOME';
+        saveState();
+        closeModal('editor-auth-modal');
+        toast('Otorisasi Editor Berhasil', 'Selamat datang di Pusat Kendali NusaMart.');
+        renderApp();
+      } else {
+        toast('Akses Ditolak', 'Email atau password Editor salah.', 'error');
+      }
+    }
+    function logout() {
+      state.currentUserId = null;
+      state.cart = [];
+      saveState();
+      toggleDrawer(false);
+      renderApp();
+    }
+
+    function renderApp() {
+      const user = currentUser();
+      document.getElementById('screen-landing').classList.toggle('hidden', !!user);
+      document.getElementById('screen-workspace').classList.toggle('hidden', !user);
+      if (user) {
+        syncFromLocalAndroidServer();
+        renderWorkspace();
+      }
+    }
+
+    function renderWorkspace() {
+      const user = currentUser();
+      if (!user) return;
+      const roleLabels = { BUYER: 'Pembeli', SELLER: 'Penjual', COURIER: 'Kurir', EDITOR: 'Editor Pusat' };
+      document.getElementById('ws-role-badge').textContent = roleLabels[user.role];
+      document.getElementById('ws-user-sub').textContent = `${user.storeName || user.fullName} (@${user.username})`;
+      document.getElementById('drawer-avatar').src = user.avatar;
+      document.getElementById('drawer-name').textContent = user.storeName || user.fullName;
+      document.getElementById('drawer-role').textContent = `@${user.username} • ${roleLabels[user.role]}`;
+      document.getElementById('drawer-addr-btn').classList.toggle('hidden', user.role === 'EDITOR');
+
+      const visibleNotifs = state.notifications.filter(n => user.role === 'EDITOR' || n.category !== 'WARNING');
+      const unread = visibleNotifs.filter(n => !n.read).length;
+      const nb = document.getElementById('notif-badge');
+      nb.textContent = unread;
+      nb.classList.toggle('hidden', unread === 0);
+
+      renderBottomDots(user);
+      const body = document.getElementById('workspace-body');
+      if (user.role === 'BUYER') renderBuyer(body, user);
+      else if (user.role === 'SELLER') renderSeller(body, user);
+      else if (user.role === 'COURIER') renderCourier(body, user);
+      else renderEditor(body, user);
+    }
+
+    function renderBottomDots(user) {
+      const tabsByRole = {
+        BUYER: [['HOME','Katalog','🛍️'],['CART',`Keranjang (${state.cart.length})`,'🛒'],['TRACK','Lacak','🧭'],['HISTORY','Riwayat','🧾']],
+        SELLER: [['HOME','Pesanan','📦'],['CATALOG','Produk','🏷️'],['FINANCE','Keuangan','📊'],['STORE','Toko','🏪']],
+        COURIER: [['HOME','Tugas','🛵'],['HISTORY','Riwayat','📜']],
+        EDITOR: [['HOME','Transaksi','🧾'],['MENUS','Menu','📦'],['USERS','Akun','👥'],['REPORTS','Laporan','🚩']]
+      };
+      const items = tabsByRole[user.role];
+      if (!items.some(i => i[0] === activeTab)) activeTab = items[0][0];
+      document.getElementById('bottom-dot-nav').innerHTML = items.map(([id, label, icon]) => {
+        const active = id === activeTab;
+        return `
+          <button onclick="activeTab='${id}'; renderWorkspace();" class="nav-dot-pill flex flex-col items-center px-3 py-1.5 rounded-2xl ${active ? 'bg-aqua-soft text-aqua-deep scale-105' : 'text-slate-500 dark:text-emerald-200/70'}">
+            <span class="text-base">${icon}</span>
+            <span class="text-[10px] font-extrabold">${label}</span>
+            <span class="mt-0.5 rounded-full transition-all ${active ? 'w-4 h-1.5 bg-aqua' : 'w-1.5 h-1.5 bg-transparent'}"></span>
+          </button>`;
+      }).join('');
+    }
+
+    function renderBuyer(el, user) {
+      if (activeTab === 'HOME') {
+        const filtered = state.products.filter(p => p.name.toLowerCase().includes(catalogQuery.toLowerCase()));
+        el.innerHTML = `
+          <div class="bg-gradient-to-r from-forest-950 via-forest-900 to-aqua-deep text-white p-5 rounded-3xl shadow-lg space-y-3">
+            <h2 class="font-display text-lg sm:text-xl font-extrabold">Belanja Segar &amp; Ramah Lingkungan</h2>
+            <input value="${catalogQuery}" oninput="catalogQuery=this.value; renderWorkspace();" placeholder="Cari produk, toko, atau hasil bumi..." class="w-full px-4 py-2.5 rounded-xl bg-white text-forest-950 text-sm" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${filtered.map(p => `
+              <div class="bg-white dark:bg-forest-900 rounded-2xl border border-aqua-border overflow-hidden shadow-sm flex flex-col justify-between">
+                <img src="${p.image}" class="w-full h-40 object-cover" alt="${p.name}" />
+                <div class="p-3.5 space-y-2">
+                  <span class="text-[10px] font-bold text-aqua-deep dark:text-aqua">${p.storeName}</span>
+                  <h4 class="font-bold text-sm leading-snug">${p.name}</h4>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="font-display font-extrabold text-aqua-deep dark:text-aqua">${formatRp(p.price)}</span>
+                    <button onclick="addToCart('${p.id}')" class="menu-anim px-3 py-1.5 rounded-xl bg-aqua-deep text-white text-xs font-bold">+ Keranjang</button>
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      } else if (activeTab === 'CART') {
+        const sub = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        el.innerHTML = `
+          <div class="bg-white dark:bg-forest-900 rounded-3xl p-5 border border-aqua-border space-y-4">
+            <h3 class="font-display text-lg font-extrabold">Keranjang &amp; Checkout (${state.cart.length} item)</h3>
+            ${state.cart.length === 0 ? '<p class="text-xs text-slate-500">Keranjang masih kosong.</p>' : state.cart.map((c, idx) => `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-botanical-50 dark:bg-forest-950">
+                <div><div class="font-bold text-sm">${c.name}</div><div class="text-xs text-aqua-deep">${c.qty}x ${formatRp(c.price)}</div></div>
+                <button onclick="state.cart.splice(${idx},1); saveState(); renderWorkspace();" class="text-rose-600 font-bold text-xs">Hapus</button>
+              </div>`).join('')}
+            ${state.cart.length > 0 ? `
+              <div class="space-y-2 pt-2 border-t border-botanical-200 dark:border-forest-800 text-xs">
+                <div class="flex justify-between"><span>Subtotal</span><b>${formatRp(sub)}</b></div>
+                <div class="flex justify-between"><span>Ongkir (Bike 2.5 km) + Biaya Bumi</span><b>Rp 10.000</b></div>
+                <div class="flex justify-between text-sm font-extrabold text-aqua-deep"><span>Total</span><span>${formatRp(sub + 10000)}</span></div>
+                <select id="chk-pay" class="w-full px-3 py-2.5 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm">
+                  <option>QRIS Resmi NusaMart</option>
+                  <option>Bank BRI VA</option><option>Bank Mandiri VA</option><option>Bank BCA VA</option><option>Bank BNI VA</option>
+                </select>
+                <button onclick="checkoutCart()" class="w-full py-3 rounded-xl bg-aqua-deep text-white font-bold text-sm">Bayar &amp; Buat Pesanan</button>
+              </div>` : ''}
+          </div>`;
+      } else {
+        const myOrders = state.orders.filter(o => o.buyerId === user.id);
+        el.innerHTML = `
+          <div class="space-y-3">
+            <h3 class="font-display text-lg font-extrabold">${activeTab === 'TRACK' ? 'Lacak Pengantaran Live' : 'Riwayat Transaksi &amp; Struk'}</h3>
+            ${myOrders.map(o => `
+              <div class="bg-white dark:bg-forest-900 rounded-2xl p-4 border border-aqua-border space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono text-xs font-bold">${o.id} • ${o.createdAt}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-aqua-soft text-aqua-deep text-[10px] font-extrabold">${o.status}</span>
+                </div>
+                <div class="text-sm font-bold">${o.storeName} • ${formatRp(o.total)}</div>
+                <div class="flex gap-2">
+                  ${o.status === 'Dalam Pengiriman' ? `<button onclick="updateOrder('${o.id}','Selesai')" class="px-3 py-2 rounded-xl bg-aqua-deep text-white text-xs font-bold">Konfirmasi Diterima</button>` : ''}
+                  <button onclick="showReceiptModal('${o.id}')" class="px-3 py-2 rounded-xl bg-aqua-soft text-forest-950 text-xs font-bold border border-aqua">Lihat Struk</button>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      }
+    }
+
+    function renderSeller(el, user) {
+      const myProducts = state.products.filter(p => p.sellerId === user.id);
+      const myOrders = state.orders.filter(o => o.sellerId === user.id);
+      if (activeTab === 'CATALOG') {
+        el.innerHTML = `
+          <div class="bg-white dark:bg-forest-900 rounded-3xl p-5 border border-aqua-border space-y-3">
+            <h3 class="font-display text-base font-extrabold">+ Tambah Produk Baru (Langsung Terlihat ke Pembeli)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="np-name" placeholder="Nama Produk *" class="px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+              <input id="np-price" type="number" placeholder="Harga Rp *" class="px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" />
+              <button onclick="addProduct('${user.id}','${user.storeName || user.fullName}')" class="py-2 rounded-xl bg-aqua-deep text-white font-bold text-xs">Simpan Produk</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${myProducts.map(p => `
+              <div class="bg-white dark:bg-forest-900 rounded-2xl p-3 border border-aqua-border flex items-center gap-3">
+                <img src="${p.image}" class="w-16 h-16 rounded-xl object-cover" />
+                <div class="flex-1"><div class="font-bold text-sm">${p.name}</div><div class="text-xs text-aqua-deep font-bold">${formatRp(p.price)}</div></div>
+                <button onclick="state.products=state.products.filter(x=>x.id!=='${p.id}'); saveState(); renderWorkspace();" class="text-rose-600 text-xs font-bold">Hapus</button>
+              </div>`).join('')}
+          </div>`;
+      } else {
+        el.innerHTML = `
+          <div class="bg-gradient-to-r from-forest-950 to-aqua-deep text-white p-5 rounded-3xl">
+            <h3 class="font-display text-lg font-extrabold">${user.storeName || user.fullName}</h3>
+            <p class="text-xs text-aqua-soft">Total Produk: ${myProducts.length} • Pesanan Masuk: ${myOrders.length} • Omzet: ${formatRp(myOrders.reduce((s,o)=>s+o.total,0))}</p>
+          </div>
+          <div class="space-y-3">
+            ${myOrders.map(o => `
+              <div class="bg-white dark:bg-forest-900 rounded-2xl p-4 border border-aqua-border space-y-2">
+                <div class="flex justify-between"><span class="font-mono text-xs font-bold">${o.id}</span><span class="text-xs font-bold text-aqua-deep">${o.status}</span></div>
+                <div class="text-sm font-bold">${o.buyerName} • ${formatRp(o.total)}</div>
+                ${o.status === 'Menunggu Konfirmasi' ? `<button onclick="updateOrder('${o.id}','Dalam Pengiriman')" class="px-3 py-2 rounded-xl bg-aqua-deep text-white text-xs font-bold">Proses &amp; Kirim via Kurir</button>` : ''}
+              </div>`).join('')}
+          </div>`;
+      }
+    }
+
+    function renderCourier(el, user) {
+      const list = state.orders.filter(o => o.courier === (user.vehicle || 'Bike'));
+      el.innerHTML = `
+        <div class="bg-gradient-to-r from-forest-950 to-aqua-deep text-white p-5 rounded-3xl space-y-1">
+          <div class="text-xs font-bold text-aqua">KODE KURIR: ${user.uniqueCode || 'NSM-BK'} • PLAT: ${user.plate || '-'}</div>
+          <h3 class="font-display text-lg font-extrabold">${user.fullName}</h3>
+        </div>
+        <div class="space-y-3">
+          ${list.map(o => `
+            <div class="bg-white dark:bg-forest-900 rounded-2xl p-4 border border-aqua-border space-y-2">
+              <div class="flex justify-between"><span class="font-mono text-xs font-bold">${o.id}</span><span class="text-xs font-bold text-aqua-deep">${o.status}</span></div>
+              <div class="text-sm font-bold">${o.storeName} → ${o.buyerName}</div>
+              <div class="text-xs text-slate-500">Alamat: ${o.address} • Ongkir: ${formatRp(o.shippingCost)}</div>
+              ${o.status !== 'Selesai' ? `<button onclick="updateOrder('${o.id}','Selesai')" class="px-3 py-2 rounded-xl bg-aqua-deep text-white text-xs font-bold">Tandai Pesanan Selesai</button>` : ''}
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function renderEditor(el) {
+      if (activeTab === 'USERS') {
+        el.innerHTML = `<div class="space-y-3">${state.users.map(u => `
+          <div class="bg-white dark:bg-forest-900 rounded-2xl p-4 border ${u.warningCount > 0 ? 'border-amber-400' : 'border-aqua-border'} space-y-2">
+            <div class="flex justify-between items-center">
+              <div><div class="font-bold text-sm">${u.fullName} (${u.role})</div><div class="text-xs text-slate-500">@${u.username} • ${u.status}</div></div>
+              ${u.warningCount > 0 ? `<span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold">⚠ ${u.warningCount}x: ${u.warningMessage}</span>` : ''}
+            </div>
+            <div class="flex gap-2">
+              <button onclick="warnUser('${u.id}')" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">Peringatkan</button>
+              <button onclick="toggleSuspend('${u.id}')" class="px-3 py-2 rounded-xl bg-aqua-soft text-forest-950 text-xs font-bold">${u.status === 'ACTIVE' ? 'Tutup Akun' : 'Aktifkan'}</button>
+              <button onclick="deleteUserAdmin('${u.id}')" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus Akun</button>
+            </div>
+          </div>`).join('')}</div>`;
+      } else if (activeTab === 'MENUS') {
+        el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${state.products.map(p => `
+          <div class="bg-white dark:bg-forest-900 rounded-2xl p-3 border border-aqua-border flex items-center gap-3">
+            <img src="${p.image}" class="w-16 h-16 rounded-xl object-cover" />
+            <div class="flex-1"><div class="text-[10px] text-aqua-deep font-bold">${p.storeName}</div><div class="font-bold text-sm">${p.name}</div><div class="text-xs">${formatRp(p.price)}</div></div>
+            <button onclick="state.products=state.products.filter(x=>x.id!=='${p.id}'); saveState(); renderWorkspace();" class="text-rose-600 text-xs font-bold">Hapus</button>
+          </div>`).join('')}</div>`;
+      } else if (activeTab === 'REPORTS') {
+        el.innerHTML = `<div class="space-y-3">${state.reports.length === 0 ? '<div class="bg-white dark:bg-forest-900 p-5 rounded-2xl text-xs">Belum ada laporan pelanggaran.</div>' : state.reports.map(r => `<div class="bg-white dark:bg-forest-900 p-4 rounded-2xl border border-rose-300 text-xs"><b>${r.reason}</b> — ${r.details} (${r.reporter})</div>`).join('')}</div>`;
+      } else {
+        el.innerHTML = `
+          <div class="bg-forest-950 text-white p-5 rounded-3xl border border-aqua/50 space-y-2">
+            <div class="text-xs font-bold text-aqua">Pusat Kendali Editor &amp; Manager</div>
+            <div class="grid grid-cols-3 gap-2 text-center pt-2">
+              <div class="bg-white/10 p-2.5 rounded-xl"><div class="text-[10px] text-aqua">Transaksi</div><div class="font-extrabold">${state.orders.length}</div></div>
+              <div class="bg-white/10 p-2.5 rounded-xl"><div class="text-[10px] text-aqua">Semua Menu</div><div class="font-extrabold">${state.products.length}</div></div>
+              <div class="bg-white/10 p-2.5 rounded-xl"><div class="text-[10px] text-aqua">Akun</div><div class="font-extrabold">${state.users.length}</div></div>
+            </div>
+          </div>
+          <div class="space-y-2.5">${state.orders.map(o => `
+            <div class="bg-white dark:bg-forest-900 rounded-2xl p-4 border border-aqua-border text-xs space-y-1">
+              <div class="flex justify-between font-bold"><span>${o.id}</span><span class="text-aqua-deep">${o.status}</span></div>
+              <div>${o.storeName} → ${o.buyerName} • ${formatRp(o.total)}</div>
+            </div>`).join('')}</div>`;
+      }
+    }
+
+    function addToCart(pid) {
+      const p = state.products.find(x => x.id === pid);
+      if (!p) return;
+      const ex = state.cart.find(c => c.id === pid);
+      if (ex) ex.qty++; else state.cart.push({ ...p, qty: 1 });
+      saveState();
+      toast('Masuk Keranjang', p.name);
+      renderWorkspace();
+    }
+    function checkoutCart() {
+      const user = currentUser();
+      const sub = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const ord = {
+        id: 'ORD-' + Math.floor(10000 + Math.random()*89999),
+        buyerId: user.id, buyerName: user.fullName,
+        sellerId: state.cart[0].sellerId, storeName: state.cart[0].storeName,
+        courier: 'Bike', status: 'Menunggu Konfirmasi',
+        paymentMethod: document.getElementById('chk-pay').value,
+        total: sub + 10000, shippingCost: 8000,
+        createdAt: 'Baru saja', items: state.cart.slice(), address: user.address || 'Indonesia'
+      };
+      state.orders.unshift(ord);
+      state.cart = [];
+      state.notifications.unshift({ id: 'N-'+Date.now(), category: 'SHIPPING', title: 'Pesanan Baru ' + ord.id, msg: `${user.fullName} membuat pesanan ${formatRp(ord.total)}`, time: 'Baru saja', read: false });
+      saveState();
+      activeTab = 'TRACK';
+      toast('Pesanan Dibuat!', ord.id);
+      renderWorkspace();
+    }
+    function addProduct(sid, sname) {
+      const name = document.getElementById('np-name').value.trim();
+      const price = Number(document.getElementById('np-price').value);
+      if (!name || price <= 0) return toast('Data Belum Lengkap', 'Isi nama & harga produk.', 'error');
+      const prod = { id: 'P-' + Date.now(), sellerId: sid, storeName: sname, name, category: 'Produk Ramah Lingkungan', price, stock: 20, image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80' };
+      state.products.unshift(prod);
+      state.notifications.unshift({ id: 'N-'+Date.now(), category: 'PRODUCT', title: 'Produk Baru: ' + name, msg: `${sname} mengupload ${name} (${formatRp(price)})`, time: 'Baru saja', read: false });
+      saveState();
+      toast('Produk Diupload!', name);
+      renderWorkspace();
+    }
+    function updateOrder(oid, status) {
+      const o = state.orders.find(x => x.id === oid);
+      if (!o) return;
+      o.status = status;
+      state.notifications.unshift({
+        id: 'N-'+Date.now(),
+        category: status === 'Selesai' ? 'DELIVERED' : 'SHIPPING',
+        title: `Pesanan ${oid}: ${status}`,
+        msg: `Status pesanan ${o.storeName} kini ${status}.`,
+        time: 'Baru saja', read: false
+      });
+      saveState();
+      toast('Status Diperbarui', `${oid} → ${status}`);
+      renderWorkspace();
+    }
+    function warnUser(uid) {
+      const msg = prompt('Masukkan isi peringatan resmi Editor Pusat:');
+      if (!msg) return;
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      u.warningCount = (u.warningCount || 0) + 1;
+      u.warningMessage = msg;
+      state.notifications.unshift({ id: 'N-'+Date.now(), category: 'WARNING', title: `Peringatan untuk ${u.fullName}`, msg, time: 'Baru saja', read: false });
+      saveState();
+      toast('Peringatan Dikirim', u.fullName);
+      renderWorkspace();
+    }
+    function toggleSuspend(uid) {
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      u.status = u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+      saveState();
+      renderWorkspace();
+    }
+    function deleteUserAdmin(uid) {
+      state.users = state.users.filter(x => x.id !== uid);
+      state.products = state.products.filter(p => p.sellerId !== uid);
+      saveState();
+      toast('Akun Dihapus', 'Akun telah dihapus permanen.');
+      renderWorkspace();
+    }
+
+    function openNotificationsModal() {
+      toggleDrawer(false);
+      const user = currentUser();
+      const list = state.notifications.filter(n => user.role === 'EDITOR' || n.category !== 'WARNING');
+      list.forEach(n => n.read = true);
+      saveState();
+      document.getElementById('generic-modal-body').innerHTML = `
+        <div class="flex justify-between items-center"><h3 class="font-display font-extrabold text-base">Pusat Notifikasi Real-Time</h3><button onclick="closeModal('generic-modal')">✕</button></div>
+        <div class="space-y-2">${list.map(n => `
+          <div class="p-3 rounded-xl bg-aqua-soft/40 border border-aqua-border text-xs">
+            <div class="font-bold">${n.title} <span class="text-[10px] opacity-70">• ${n.time}</span></div>
+            <div>${n.msg}</div>
+          </div>`).join('')}</div>`;
+      openModal('generic-modal');
+      renderWorkspace();
+    }
+    function openReceiptsModal() {
+      toggleDrawer(false);
+      const user = currentUser();
+      const myOrders = user.role === 'EDITOR' ? state.orders : state.orders.filter(o => o.buyerId === user.id || o.sellerId === user.id || o.courierId === user.id);
+      document.getElementById('generic-modal-body').innerHTML = `
+        <div class="flex justify-between items-center"><h3 class="font-display font-extrabold text-base">Riwayat Transaksi / Struk</h3><button onclick="closeModal('generic-modal')">✕</button></div>
+        ${myOrders.map(o => `<div class="p-3 rounded-xl border border-aqua-border flex justify-between items-center text-xs"><div><b>${o.id}</b><div>${o.storeName} • ${formatRp(o.total)}</div></div><button onclick="showReceiptModal('${o.id}')" class="px-3 py-1.5 rounded-lg bg-aqua-deep text-white font-bold">Buka Struk</button></div>`).join('')}`;
+      openModal('generic-modal');
+    }
+    function showReceiptModal(oid) {
+      const o = state.orders.find(x => x.id === oid);
+      if (!o) return;
+      document.getElementById('generic-modal-body').innerHTML = `
+        <div class="flex justify-between items-center"><h3 class="font-display font-extrabold text-base">Struk Digital ${o.id}</h3><button onclick="closeModal('generic-modal')">✕</button></div>
+        <div class="p-4 rounded-2xl bg-botanical-50 dark:bg-forest-950 font-mono text-xs space-y-1.5">
+          <div>Toko: ${o.storeName}</div><div>Pembeli: ${o.buyerName}</div><div>Pembayaran: ${o.paymentMethod}</div><div>Status: ${o.status}</div>
+          <hr class="my-2 border-dashed border-aqua" />
+          ${o.items.map(i => `<div class="flex justify-between"><span>${i.qty}x ${i.name}</span><span>${formatRp(i.qty*i.price)}</span></div>`).join('')}
+          <hr class="my-2 border-dashed border-aqua" />
+          <div class="flex justify-between font-extrabold text-sm"><span>TOTAL</span><span>${formatRp(o.total)}</span></div>
+        </div>`;
+      openModal('generic-modal');
+    }
+    function openAccountModal(sec) {
+      toggleDrawer(false);
+      const user = currentUser();
+      if (user.role === 'EDITOR' && sec === 'address') sec = 'name';
+      document.getElementById('generic-modal-body').innerHTML = `
+        <div class="flex justify-between items-center"><h3 class="font-display font-extrabold text-base">Pengaturan Akun</h3><button onclick="closeModal('generic-modal')">✕</button></div>
+        ${sec === 'name' ? `
+          <input id="acc-name" value="${user.fullName}" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" placeholder="Nama Lengkap" />
+          <button onclick="updateAccName()" class="w-full py-2.5 rounded-xl bg-aqua-deep text-white font-bold text-xs">Simpan Nama</button>
+        ` : sec === 'password' ? `
+          <input id="acc-pass" type="password" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" placeholder="Password Baru (min 4)" />
+          <button onclick="updateAccPass()" class="w-full py-2.5 rounded-xl bg-aqua-deep text-white font-bold text-xs">Ubah Password</button>
+        ` : sec === 'address' ? `
+          <input id="acc-addr" value="${user.address || ''}" class="w-full px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" placeholder="Alamat Lengkap" />
+          <button onclick="updateAccAddr()" class="w-full py-2.5 rounded-xl bg-aqua-deep text-white font-bold text-xs">Simpan Alamat</button>
+        ` : sec === 'delete' ? `
+          <p class="text-xs text-rose-600 font-bold">Penghapusan akun bersifat permanen.</p>
+          <button onclick="if(currentUser().role!=='EDITOR'){ deleteUserAdmin(currentUser().id); logout(); closeModal('generic-modal'); }" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Hapus Akun Saya</button>
+        ` : `<div class="text-xs">Total Pesanan: ${state.orders.length}</div>`}`;
+      openModal('generic-modal');
+    }
+    function updateAccName() { const u = currentUser(); if(u && u.role!=='EDITOR'){ u.fullName = document.getElementById('acc-name').value.trim() || u.fullName; saveState(); closeModal('generic-modal'); renderWorkspace(); toast('Tersimpan','Nama diperbarui'); } }
+    function updateAccPass() { const u = currentUser(); const p = document.getElementById('acc-pass').value; if(u && u.role!=='EDITOR' && p.length>=4){ u.password = p; saveState(); closeModal('generic-modal'); toast('Tersimpan','Password diperbarui'); } }
+    function updateAccAddr() { const u = currentUser(); if(u && u.role!=='EDITOR'){ u.address = document.getElementById('acc-addr').value.trim(); saveState(); closeModal('generic-modal'); toast('Tersimpan','Alamat diperbarui'); } }
+
+    function openLiveChatModal() {
+      toggleDrawer(false);
+      document.getElementById('generic-modal-body').innerHTML = `
+        <div class="flex justify-between items-center"><h3 class="font-display font-extrabold text-base">Live Chat Pusat</h3><button onclick="closeModal('generic-modal')">✕</button></div>
+        <div class="space-y-2 max-h-60 overflow-y-auto">${state.chats.map(c => `<div class="p-2.5 rounded-xl bg-aqua-soft/40 text-xs"><b>${c.sender}:</b> ${c.text}</div>`).join('')}</div>
+        <div class="flex gap-2"><input id="lc-input" placeholder="Tulis pesan..." class="flex-1 px-3 py-2 rounded-xl border border-aqua-border bg-white dark:bg-forest-950 text-sm" /><button onclick="const t=document.getElementById('lc-input').value.trim(); if(t){state.chats.push({sender:currentUser().fullName,text:t}); saveState(); openLiveChatModal();}" class="px-4 py-2 rounded-xl bg-aqua-deep text-white font-bold text-xs">Kirim</button></div>`;
+      openModal('generic-modal');
+    }
+    function openReportModal() {
+      toggleDrawer(false);
+      document.getElementById('generic-modal-body').innerHTML = `
+        <div class="flex justify-between items-center"><h3 class="font-display font-extrabold text-base text-rose-600">Laporkan Pelanggaran</h3><button onclick="closeModal('generic-modal')">✕</button></div>
+        <input id="rep-reason" value="Kendala Transaksi / Produk" class="w-full px-3 py-2 rounded-xl border border-aqua-border text-sm" />
+        <textarea id="rep-det" rows="3" placeholder="Kronologi laporan..." class="w-full px-3 py-2 rounded-xl border border-aqua-border text-sm"></textarea>
+        <button onclick="const d=document.getElementById('rep-det').value.trim(); if(d){state.reports.unshift({reason:document.getElementById('rep-reason').value,details:d,reporter:currentUser().fullName}); saveState(); closeModal('generic-modal'); toast('Terkirim','Laporan masuk ke Editor Pusat.');}" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Kirim Laporan</button>`;
+      openModal('generic-modal');
+    }
+
+    function triggerReleaseRefresh() {
+      syncFromLocalAndroidServer();
+      renderWorkspace();
+      toast('Sinkronisasi Terbaru', `${state.products.length} produk & ${state.orders.length} transaksi tersinkron.`);
+    }
+    function toggleDrawer(open) {
+      document.getElementById('drawer-overlay').classList.toggle('hidden', !open);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function formatRp(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+    function toast(title, msg, type) {
+      const box = document.getElementById('toast-box');
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs ${type === 'error' ? 'bg-rose-600 text-white border-rose-400' : 'bg-forest-950 text-white border-aqua'}`;
+      div.innerHTML = `<div class="font-extrabold text-aqua">${title}</div><div>${msg}</div>`;
+      box.appendChild(div);
+      setTimeout(() => div.remove(), 3800);
+    }
+
+    applyTheme();
+    renderCarousel();
+    renderApp();
+  </script>
+</body>
+</html>
